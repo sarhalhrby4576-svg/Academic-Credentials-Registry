@@ -15,14 +15,15 @@ Academic Credentials Registry is a blockchain-based system designed to issue, ve
 
 ## Team Members
 
-|No.| Student Name              |Student ID|
-| 1 | Sarah Saad Alamri         | 4453225  |
-| 2 | Ruba Abdulrahman Alhejaili| 4452575  |
-| 3 | Afnan Mohammed Noor       | 4452887  |
-| 4 | Atheer Essa Aloufi        | 4453471  |
-| 5 | Hawra Adel Alnakhli       | 4453837  |
-| 6 | Fatimah Osama Alharbi     | 4453935  |
-| 7 | Yara Obaidallah Alharbi   | 4450562  |
+| No. | Student Name | Student ID |
+| --- | --- | --- |
+| 1 | Sarah Saad Alamri | 4453225 |
+| 2 | Ruba Abdulrahman Alhejaili | 4452575 |
+| 3 | Afnan Mohammed Noor | 4452887 |
+| 4 | Atheer Essa Aloufi | 4453471 |
+| 5 | Hawra Adel Alnakhli | 4453837 |
+| 6 | Fatimah Osama Alharbi | 4453935 |
+| 7 | Yara Obaidallah Alharbi | 4450562 |
 
 ## Technologies and Tools
 
