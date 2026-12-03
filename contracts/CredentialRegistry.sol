@@ -32,12 +32,62 @@ contract CredentialRegistry is AccessControl, Pausable {
         bytes32 dataHash
     );
 
+    error ZeroAddress();
+    error AlreadyIssuer(address account);
+    error NotAnIssuer(address account);
+    error IssuerSuspended(address account);
+    error NotCredentialIssuer(uint256 id, address caller);
+
+    event IssuerAdded(address indexed issuer, address indexed by);
+    event IssuerRemoved(address indexed issuer, address indexed by);
+    event IssuerSuspensionChanged(address indexed issuer, bool suspended);
+
+    mapping(address => bool) public suspendedIssuers;
+
+    constructor(address admin) {
+        if (admin == address(0)) revert ZeroAddress();
+        _grantRole(DEFAULT_ADMIN_ROLE, admin);
+    }
+
+    modifier onlyActiveIssuer() {
+        if (!hasRole(ISSUER_ROLE, msg.sender)) revert NotAnIssuer(msg.sender);
+        if (suspendedIssuers[msg.sender]) revert IssuerSuspended(msg.sender);
+        _;
+    }
+
+    modifier onlyIssuerOf(uint256 id) {
+        if (credentials[id].issuer != msg.sender)
+            revert NotCredentialIssuer(id, msg.sender);
+        _;
+    }
+
+    function addIssuer(address account) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        if (account == address(0)) revert ZeroAddress();
+        if (hasRole(ISSUER_ROLE, account)) revert AlreadyIssuer(account);
+        _grantRole(ISSUER_ROLE, account);
+        emit IssuerAdded(account, msg.sender);
+    }
+
+    function removeIssuer(address account) external onlyRole(DEFAULT_ADMIN_ROLE) {
+        if (!hasRole(ISSUER_ROLE, account)) revert NotAnIssuer(account);
+        _revokeRole(ISSUER_ROLE, account);
+        emit IssuerRemoved(account, msg.sender);
+    }
+
+    function setIssuerSuspended(address account, bool suspended)
+        external onlyRole(DEFAULT_ADMIN_ROLE)
+    {
+        if (!hasRole(ISSUER_ROLE, account)) revert NotAnIssuer(account);
+        suspendedIssuers[account] = suspended;
+        emit IssuerSuspensionChanged(account, suspended);
+    }
+
     function issueCredential(
         uint256 id,
         bytes32 dataHash,
         string memory ipfsCID,
         uint256 expiresAt
-    ) external onlyRole(ISSUER_ROLE) whenNotPaused {
+    ) external onlyActiveIssuer whenNotPaused {
 
         require(id != 0, "Invalid credential ID");
         require(dataHash != bytes32(0), "Invalid hash");

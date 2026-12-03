@@ -15,8 +15,10 @@ describe("Credential Issuance - Student 1", function () {
 
         const CredentialRegistry = await ethers.getContractFactory("CredentialRegistry");
 
-        registry = await CredentialRegistry.deploy();
+        registry = await CredentialRegistry.deploy(admin.address);
         await registry.waitForDeployment();
+
+        await registry.connect(admin).addIssuer(issuer.address);
 
         dataHash = ethers.id("Sample Academic Credential");
         ipfsCID = "test-credential-cid";
