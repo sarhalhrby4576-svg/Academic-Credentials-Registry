@@ -106,4 +106,48 @@ contract CredentialRegistry is AccessControl, Pausable {
 
         emit CredentialIssued(id, msg.sender, dataHash);
     }
+
+    error CredentialNotFound(uint256 id);
+
+    function verifyCredential(
+        uint256 id,
+        bytes32 dataHash
+    ) external view returns (bool) {
+        Credential storage credential = credentials[id];
+
+        if (credential.issuer == address(0)) {
+            return false;
+        }
+
+        if (credential.dataHash != dataHash) {
+            return false;
+        }
+
+        if (
+            credential.status != Status.Active &&
+            credential.status != Status.Reinstated
+        ) {
+            return false;
+        }
+
+        if (block.timestamp >= credential.expiresAt) {
+            return false;
+        }
+
+        return true;
+    }
+
+    function getCredential(
+        uint256 id
+    ) external view returns (Credential memory) {
+        Credential storage credential = credentials[id];
+
+        if (credential.issuer == address(0)) {
+            revert CredentialNotFound(id);
+        }
+
+        return credential;
+    }
+
+
 }
