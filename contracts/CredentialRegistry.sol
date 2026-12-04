@@ -149,5 +149,36 @@ contract CredentialRegistry is AccessControl, Pausable {
         return credential;
     }
 
+error InvalidTransition(Status from, Status to);
+
+event CredentialRevoked(uint256 indexed id, address indexed by, string reason);
+event CredentialReinstated(uint256 indexed id, address indexed by);
+
+function revokeCredential(uint256 id, string calldata reason)
+    external onlyIssuerOf(id)
+{
+    Credential storage c = credentials[id];
+    if (c.status == Status.Revoked)
+        revert InvalidTransition(c.status, Status.Revoked);
+    c.status = Status.Revoked;
+    emit CredentialRevoked(id, msg.sender, reason);
+}
+
+function reinstateCredential(uint256 id) external onlyIssuerOf(id) {
+    Credential storage c = credentials[id];
+    if (c.status != Status.Revoked)
+        revert InvalidTransition(c.status, Status.Reinstated);
+    c.status = Status.Reinstated;
+    emit CredentialReinstated(id, msg.sender);
+}
+
+
+
+
+
+
+
+
+
 
 }
