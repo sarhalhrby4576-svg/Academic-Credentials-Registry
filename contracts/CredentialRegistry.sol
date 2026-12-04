@@ -5,7 +5,6 @@ import "@openzeppelin/contracts/access/AccessControl.sol";
 import "@openzeppelin/contracts/utils/Pausable.sol";
 
 contract CredentialRegistry is AccessControl, Pausable {
-
     struct Credential {
         bytes32 dataHash;
         string ipfsCID;
@@ -23,8 +22,7 @@ contract CredentialRegistry is AccessControl, Pausable {
 
     mapping(uint256 => Credential) public credentials;
 
-    bytes32 public constant ISSUER_ROLE =
-        keccak256("ISSUER_ROLE");
+    bytes32 public constant ISSUER_ROLE = keccak256("ISSUER_ROLE");
 
     event CredentialIssued(
         uint256 indexed id,
@@ -68,15 +66,18 @@ contract CredentialRegistry is AccessControl, Pausable {
         emit IssuerAdded(account, msg.sender);
     }
 
-    function removeIssuer(address account) external onlyRole(DEFAULT_ADMIN_ROLE) {
+    function removeIssuer(
+        address account
+    ) external onlyRole(DEFAULT_ADMIN_ROLE) {
         if (!hasRole(ISSUER_ROLE, account)) revert NotAnIssuer(account);
         _revokeRole(ISSUER_ROLE, account);
         emit IssuerRemoved(account, msg.sender);
     }
 
-    function setIssuerSuspended(address account, bool suspended)
-        external onlyRole(DEFAULT_ADMIN_ROLE)
-    {
+    function setIssuerSuspended(
+        address account,
+        bool suspended
+    ) external onlyRole(DEFAULT_ADMIN_ROLE) {
         if (!hasRole(ISSUER_ROLE, account)) revert NotAnIssuer(account);
         suspendedIssuers[account] = suspended;
         emit IssuerSuspensionChanged(account, suspended);
@@ -88,12 +89,14 @@ contract CredentialRegistry is AccessControl, Pausable {
         string memory ipfsCID,
         uint256 expiresAt
     ) external onlyActiveIssuer whenNotPaused {
-
         require(id != 0, "Invalid credential ID");
         require(dataHash != bytes32(0), "Invalid hash");
         require(bytes(ipfsCID).length > 0, "Empty IPFS CID");
         require(expiresAt > block.timestamp, "Invalid expiry date");
-        require(credentials[id].issuer == address(0), "Credential already exists");
+        require(
+            credentials[id].issuer == address(0),
+            "Credential already exists"
+        );
 
         credentials[id] = Credential({
             dataHash: dataHash,
@@ -149,36 +152,37 @@ contract CredentialRegistry is AccessControl, Pausable {
         return credential;
     }
 
-error InvalidTransition(Status from, Status to);
+    error InvalidTransition(Status from, Status to);
 
-event CredentialRevoked(uint256 indexed id, address indexed by, string reason);
-event CredentialReinstated(uint256 indexed id, address indexed by);
+    event CredentialRevoked(
+        uint256 indexed id,
+        address indexed by,
+        string reason
+    );
+    event CredentialReinstated(uint256 indexed id, address indexed by);
 
-function revokeCredential(uint256 id, string calldata reason)
-    external onlyIssuerOf(id)
-{
-    Credential storage c = credentials[id];
-    if (c.status == Status.Revoked)
-        revert InvalidTransition(c.status, Status.Revoked);
-    c.status = Status.Revoked;
-    emit CredentialRevoked(id, msg.sender, reason);
-}
+    function revokeCredential(
+        uint256 id,
+        string calldata reason
+    ) external onlyActiveIssuer onlyIssuerOf(id) {
+        Credential storage c = credentials[id];
 
-function reinstateCredential(uint256 id) external onlyIssuerOf(id) {
-    Credential storage c = credentials[id];
-    if (c.status != Status.Revoked)
-        revert InvalidTransition(c.status, Status.Reinstated);
-    c.status = Status.Reinstated;
-    emit CredentialReinstated(id, msg.sender);
-}
+        if (c.status == Status.Revoked)
+            revert InvalidTransition(c.status, Status.Revoked);
+       
+        c.status = Status.Revoked;
+        emit CredentialRevoked(id, msg.sender, reason);
+    }
 
+    function reinstateCredential(
+        uint256 id
+        ) external onlyActiveIssuer onlyIssuerOf(id) {
+        Credential storage c = credentials[id];
 
-
-
-
-
-
-
-
-
+        if (c.status != Status.Revoked)
+            revert InvalidTransition(c.status, Status.Reinstated);
+        
+        c.status = Status.Reinstated;
+        emit CredentialReinstated(id, msg.sender);
+    }
 }
