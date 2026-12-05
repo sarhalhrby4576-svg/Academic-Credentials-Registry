@@ -24,6 +24,10 @@ contract CredentialRegistry is AccessControl, Pausable {
 
     bytes32 public constant ISSUER_ROLE = keccak256("ISSUER_ROLE");
 
+// Administrative role transfer
+address public currentAdmin;
+address public pendingAdmin;
+
     event CredentialIssued(
         uint256 indexed id,
         address indexed issuer,
@@ -36,7 +40,13 @@ contract CredentialRegistry is AccessControl, Pausable {
     error IssuerSuspended(address account);
     error NotCredentialIssuer(uint256 id, address caller);
     error UseIssuerFunctions();
+    error UseAdminTransferFunctions();
+    error NoPendingAdmin();
+    error NotPendingAdmin(address caller);
+    error SameAdmin();
 
+    event AdminTransferProposed(address indexed currentAdmin, address indexed pendingAdmin);
+    event AdminTransferred(address indexed previousAdmin, address indexed newAdmin);
     event IssuerAdded(address indexed issuer, address indexed by);
     event IssuerRemoved(address indexed issuer, address indexed by);
     event IssuerSuspensionChanged(address indexed issuer, bool suspended);
@@ -44,9 +54,11 @@ contract CredentialRegistry is AccessControl, Pausable {
     mapping(address => bool) public suspendedIssuers;
 
     constructor(address admin) {
-        if (admin == address(0)) revert ZeroAddress();
-        _grantRole(DEFAULT_ADMIN_ROLE, admin);
-    }
+    if (admin == address(0)) revert ZeroAddress();
+
+    _grantRole(DEFAULT_ADMIN_ROLE, admin);
+    currentAdmin = admin;
+}
 
     modifier onlyActiveIssuer() {
         if (!hasRole(ISSUER_ROLE, msg.sender)) revert NotAnIssuer(msg.sender);
@@ -84,6 +96,42 @@ contract CredentialRegistry is AccessControl, Pausable {
         suspendedIssuers[account] = suspended;
         emit IssuerSuspensionChanged(account, suspended);
     }
+    // Two-step admin transfer
+function proposeAdmin(address newAdmin)
+    external
+    onlyRole(DEFAULT_ADMIN_ROLE)
+{
+    if (newAdmin == address(0)) revert ZeroAddress();
+    if (newAdmin == currentAdmin) revert SameAdmin();
+
+    pendingAdmin = newAdmin;
+
+    emit AdminTransferProposed(currentAdmin, newAdmin);
+}
+
+function acceptAdmin() external {
+    if (pendingAdmin == address(0)) revert NoPendingAdmin();
+    if (msg.sender != pendingAdmin) revert NotPendingAdmin(msg.sender);
+
+    address previousAdmin = currentAdmin;
+
+    _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
+    _revokeRole(DEFAULT_ADMIN_ROLE, previousAdmin);
+
+    currentAdmin = msg.sender;
+    pendingAdmin = address(0);
+
+    emit AdminTransferred(previousAdmin, msg.sender);
+}
+
+   // Emergency pause controls
+function pause() external onlyRole(DEFAULT_ADMIN_ROLE) {
+    _pause();
+}
+
+function unpause() external onlyRole(DEFAULT_ADMIN_ROLE) {
+    _unpause();
+}
 
     function issueCredential(
         uint256 id,
@@ -225,18 +273,30 @@ contract CredentialRegistry is AccessControl, Pausable {
 
     
     function grantRole(
-        bytes32 role,
-        address account
-    ) public override onlyRole(getRoleAdmin(role)) {
-        if (role == ISSUER_ROLE) revert UseIssuerFunctions();
-        super.grantRole(role, account);
-    }
+    bytes32 role,
+    address account
+) public override onlyRole(getRoleAdmin(role)) {
+    if (role == ISSUER_ROLE) revert UseIssuerFunctions();
+    if (role == DEFAULT_ADMIN_ROLE) revert UseAdminTransferFunctions();
 
-    function revokeRole(
-        bytes32 role,
-        address account
-    ) public override onlyRole(getRoleAdmin(role)) {
-        if (role == ISSUER_ROLE) revert UseIssuerFunctions();
-        super.revokeRole(role, account);
-    }
+    super.grantRole(role, account);
+}
+
+function revokeRole(
+    bytes32 role,
+    address account
+) public override onlyRole(getRoleAdmin(role)) {
+    if (role == ISSUER_ROLE) revert UseIssuerFunctions();
+    if (role == DEFAULT_ADMIN_ROLE) revert UseAdminTransferFunctions();
+
+    super.revokeRole(role, account);
+}
+function renounceRole(
+    bytes32 role,
+    address callerConfirmation
+) public override {
+    if (role == DEFAULT_ADMIN_ROLE) revert UseAdminTransferFunctions();
+
+    super.renounceRole(role, callerConfirmation);
+}
 }
