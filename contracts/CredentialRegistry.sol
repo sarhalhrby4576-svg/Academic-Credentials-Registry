@@ -24,9 +24,9 @@ contract CredentialRegistry is AccessControl, Pausable {
 
     bytes32 public constant ISSUER_ROLE = keccak256("ISSUER_ROLE");
 
-// Administrative role transfer
-address public currentAdmin;
-address public pendingAdmin;
+    // Administrative role transfer
+    address public currentAdmin;
+    address public pendingAdmin;
 
     event CredentialIssued(
         uint256 indexed id,
@@ -54,11 +54,11 @@ address public pendingAdmin;
     mapping(address => bool) public suspendedIssuers;
 
     constructor(address admin) {
-    if (admin == address(0)) revert ZeroAddress();
+        if (admin == address(0)) revert ZeroAddress();
 
-    _grantRole(DEFAULT_ADMIN_ROLE, admin);
-    currentAdmin = admin;
-}
+        _grantRole(DEFAULT_ADMIN_ROLE, admin);
+        currentAdmin = admin;
+    }
 
     modifier onlyActiveIssuer() {
         if (!hasRole(ISSUER_ROLE, msg.sender)) revert NotAnIssuer(msg.sender);
@@ -96,42 +96,43 @@ address public pendingAdmin;
         suspendedIssuers[account] = suspended;
         emit IssuerSuspensionChanged(account, suspended);
     }
+
     // Two-step admin transfer
-function proposeAdmin(address newAdmin)
-    external
-    onlyRole(DEFAULT_ADMIN_ROLE)
-{
-    if (newAdmin == address(0)) revert ZeroAddress();
-    if (newAdmin == currentAdmin) revert SameAdmin();
+    function proposeAdmin(address newAdmin)
+        external
+        onlyRole(DEFAULT_ADMIN_ROLE)
+    {
+        if (newAdmin == address(0)) revert ZeroAddress();
+        if (newAdmin == currentAdmin) revert SameAdmin();
 
-    pendingAdmin = newAdmin;
+        pendingAdmin = newAdmin;
 
-    emit AdminTransferProposed(currentAdmin, newAdmin);
-}
+        emit AdminTransferProposed(currentAdmin, newAdmin);
+    }
 
-function acceptAdmin() external {
-    if (pendingAdmin == address(0)) revert NoPendingAdmin();
-    if (msg.sender != pendingAdmin) revert NotPendingAdmin(msg.sender);
+    function acceptAdmin() external {
+        if (pendingAdmin == address(0)) revert NoPendingAdmin();
+        if (msg.sender != pendingAdmin) revert NotPendingAdmin(msg.sender);
 
-    address previousAdmin = currentAdmin;
+        address previousAdmin = currentAdmin;
 
-    _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
-    _revokeRole(DEFAULT_ADMIN_ROLE, previousAdmin);
+        _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
+        _revokeRole(DEFAULT_ADMIN_ROLE, previousAdmin);
 
-    currentAdmin = msg.sender;
-    pendingAdmin = address(0);
+        currentAdmin = msg.sender;
+        pendingAdmin = address(0);
 
-    emit AdminTransferred(previousAdmin, msg.sender);
-}
+        emit AdminTransferred(previousAdmin, msg.sender);
+    }
 
-   // Emergency pause controls
-function pause() external onlyRole(DEFAULT_ADMIN_ROLE) {
-    _pause();
-}
+    // Emergency pause controls
+    function pause() external onlyRole(DEFAULT_ADMIN_ROLE) {
+        _pause();
+    }
 
-function unpause() external onlyRole(DEFAULT_ADMIN_ROLE) {
-    _unpause();
-}
+    function unpause() external onlyRole(DEFAULT_ADMIN_ROLE) {
+        _unpause();
+    }
 
     function issueCredential(
         uint256 id,
@@ -139,6 +140,60 @@ function unpause() external onlyRole(DEFAULT_ADMIN_ROLE) {
         string memory ipfsCID,
         uint256 expiresAt
     ) external onlyActiveIssuer whenNotPaused {
+        _issue(id, dataHash, ipfsCID, expiresAt);
+    }
+
+    // ---------------------------------------------------------------
+    // Batch issuance (Student 7)
+    // ---------------------------------------------------------------
+
+    /// @notice Upper bound on one batch, so the loop can never run out of block gas.
+    uint256 public constant MAX_BATCH_SIZE = 50;
+
+    error EmptyBatch();
+    error BatchTooLarge(uint256 size, uint256 maxSize);
+    error BatchLengthMismatch();
+
+    event BatchIssued(address indexed issuer, uint256 count);
+
+    /// @notice Issues several credentials in one transaction.
+    /// @dev All-or-nothing: if any item is invalid or its ID already exists
+    ///      (on-chain or earlier in the same batch), the whole batch reverts.
+    function batchIssue(
+        uint256[] calldata ids,
+        bytes32[] calldata dataHashes,
+        string[] calldata ipfsCIDs,
+        uint256[] calldata expiries
+    ) external onlyActiveIssuer whenNotPaused {
+        uint256 count = ids.length;
+
+        if (count == 0) revert EmptyBatch();
+        if (count > MAX_BATCH_SIZE) revert BatchTooLarge(count, MAX_BATCH_SIZE);
+        if (
+            dataHashes.length != count ||
+            ipfsCIDs.length != count ||
+            expiries.length != count
+        ) revert BatchLengthMismatch();
+
+        for (uint256 i = 0; i < count; ) {
+            // Each item is written before the next one is checked, so a
+            // repeated ID inside the same batch fails the duplicate check.
+            _issue(ids[i], dataHashes[i], ipfsCIDs[i], expiries[i]);
+            unchecked {
+                ++i;
+            }
+        }
+
+        emit BatchIssued(msg.sender, count);
+    }
+
+    /// @dev Shared validation and storage for single and batch issuance.
+    function _issue(
+        uint256 id,
+        bytes32 dataHash,
+        string memory ipfsCID,
+        uint256 expiresAt
+    ) internal {
         require(id != 0, "Invalid credential ID");
         require(dataHash != bytes32(0), "Invalid hash");
         require(bytes(ipfsCID).length > 0, "Empty IPFS CID");
@@ -219,24 +274,24 @@ function unpause() external onlyRole(DEFAULT_ADMIN_ROLE) {
 
         if (c.status == Status.Revoked)
             revert InvalidTransition(c.status, Status.Revoked);
-       
+
         c.status = Status.Revoked;
         emit CredentialRevoked(id, msg.sender, reason);
     }
 
     function reinstateCredential(
         uint256 id
-        ) external onlyActiveIssuer onlyIssuerOf(id) {
+    ) external onlyActiveIssuer onlyIssuerOf(id) {
         Credential storage c = credentials[id];
 
         if (c.status != Status.Revoked)
             revert InvalidTransition(c.status, Status.Reinstated);
-        
+
         c.status = Status.Reinstated;
         emit CredentialReinstated(id, msg.sender);
     }
-    
-        event CredentialRenewed(
+
+    event CredentialRenewed(
         uint256 indexed id,
         uint256 previousExpiry,
         uint256 newExpiry
@@ -271,32 +326,32 @@ function unpause() external onlyRole(DEFAULT_ADMIN_ROLE) {
         emit CredentialRenewed(id, previousExpiry, newExpiry);
     }
 
-    
     function grantRole(
-    bytes32 role,
-    address account
-) public override onlyRole(getRoleAdmin(role)) {
-    if (role == ISSUER_ROLE) revert UseIssuerFunctions();
-    if (role == DEFAULT_ADMIN_ROLE) revert UseAdminTransferFunctions();
+        bytes32 role,
+        address account
+    ) public override onlyRole(getRoleAdmin(role)) {
+        if (role == ISSUER_ROLE) revert UseIssuerFunctions();
+        if (role == DEFAULT_ADMIN_ROLE) revert UseAdminTransferFunctions();
 
-    super.grantRole(role, account);
-}
+        super.grantRole(role, account);
+    }
 
-function revokeRole(
-    bytes32 role,
-    address account
-) public override onlyRole(getRoleAdmin(role)) {
-    if (role == ISSUER_ROLE) revert UseIssuerFunctions();
-    if (role == DEFAULT_ADMIN_ROLE) revert UseAdminTransferFunctions();
+    function revokeRole(
+        bytes32 role,
+        address account
+    ) public override onlyRole(getRoleAdmin(role)) {
+        if (role == ISSUER_ROLE) revert UseIssuerFunctions();
+        if (role == DEFAULT_ADMIN_ROLE) revert UseAdminTransferFunctions();
 
-    super.revokeRole(role, account);
-}
-function renounceRole(
-    bytes32 role,
-    address callerConfirmation
-) public override {
-    if (role == DEFAULT_ADMIN_ROLE) revert UseAdminTransferFunctions();
+        super.revokeRole(role, account);
+    }
 
-    super.renounceRole(role, callerConfirmation);
-}
+    function renounceRole(
+        bytes32 role,
+        address callerConfirmation
+    ) public override {
+        if (role == DEFAULT_ADMIN_ROLE) revert UseAdminTransferFunctions();
+
+        super.renounceRole(role, callerConfirmation);
+    }
 }
