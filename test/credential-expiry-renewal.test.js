@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { loadFixture, time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("Credential expiry and renewal", function () {
+describe("Expiration & Renewal - Student 5", function () {
     async function issueCredentialFixture() {
         const [admin, issuer] = await ethers.getSigners();
         const Registry = await ethers.getContractFactory(
@@ -24,7 +24,7 @@ describe("Credential expiry and renewal", function () {
         return { registry, issuer, id, dataHash, expiresAt };
     }
 
-    it("expires at the exact expiry timestamp", async function () {
+    it("Should reject verification at the exact expiration time", async function () {
         const { registry, id, dataHash, expiresAt } =
             await loadFixture(issueCredentialFixture);
 
@@ -35,7 +35,7 @@ describe("Credential expiry and renewal", function () {
         expect(await registry.verifyCredential(id, dataHash)).to.equal(false);
     });
 
-    it("extends validity and emits the renewal event", async function () {
+   it("Should extend credential validity and emit CredentialRenewed", async function () {
         const { registry, issuer, id, dataHash, expiresAt } =
             await loadFixture(issueCredentialFixture);
         const newExpiry = expiresAt + 3600;
@@ -52,7 +52,7 @@ describe("Credential expiry and renewal", function () {
         expect(await registry.verifyCredential(id, dataHash)).to.equal(true);
     });
 
-    it("rejects a renewal that does not extend validity", async function () {
+   it("Should reject renewal when the new expiry equals the current expiry", async function () {
         const { registry, issuer, id, expiresAt } =
             await loadFixture(issueCredentialFixture);
 
