@@ -35,6 +35,7 @@ contract CredentialRegistry is AccessControl, Pausable {
     error NotAnIssuer(address account);
     error IssuerSuspended(address account);
     error NotCredentialIssuer(uint256 id, address caller);
+    error UseIssuerFunctions();
 
     event IssuerAdded(address indexed issuer, address indexed by);
     event IssuerRemoved(address indexed issuer, address indexed by);
@@ -71,6 +72,7 @@ contract CredentialRegistry is AccessControl, Pausable {
     ) external onlyRole(DEFAULT_ADMIN_ROLE) {
         if (!hasRole(ISSUER_ROLE, account)) revert NotAnIssuer(account);
         _revokeRole(ISSUER_ROLE, account);
+        delete suspendedIssuers[account];
         emit IssuerRemoved(account, msg.sender);
     }
 
