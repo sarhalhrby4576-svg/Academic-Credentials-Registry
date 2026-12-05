@@ -187,4 +187,20 @@ contract CredentialRegistry is AccessControl, Pausable {
         c.status = Status.Reinstated;
         emit CredentialReinstated(id, msg.sender);
     }
+    
+    function grantRole(
+        bytes32 role,
+        address account
+    ) public override onlyRole(getRoleAdmin(role)) {
+        if (role == ISSUER_ROLE) revert UseIssuerFunctions();
+        super.grantRole(role, account);
+    }
+
+    function revokeRole(
+        bytes32 role,
+        address account
+    ) public override onlyRole(getRoleAdmin(role)) {
+        if (role == ISSUER_ROLE) revert UseIssuerFunctions();
+        super.revokeRole(role, account);
+    }
 }
