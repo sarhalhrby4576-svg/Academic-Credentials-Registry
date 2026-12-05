@@ -82,8 +82,9 @@ describe("Credential Verification - Student 3", function () {
             .withArgs(999);
     });
 
-    it.skip("Should return false when revoked and true when reinstated", async function () {
-        await registry.connect(issuer).revokeCredential(1);
+    
+    it("Should return false when revoked and true when reinstated", async function () {
+        await registry.connect(issuer).revokeCredential(1, "Issued by mistake");
 
         expect(
             await registry.verifyCredential(1, dataHash)
@@ -95,4 +96,5 @@ describe("Credential Verification - Student 3", function () {
             await registry.verifyCredential(1, dataHash)
         ).to.equal(true);
     });
+
 });
