@@ -188,6 +188,42 @@ contract CredentialRegistry is AccessControl, Pausable {
         emit CredentialReinstated(id, msg.sender);
     }
     
+        event CredentialRenewed(
+        uint256 indexed id,
+        uint256 previousExpiry,
+        uint256 newExpiry
+    );
+
+    function renewCredential(
+        uint256 id,
+        uint256 newExpiry
+    ) external onlyActiveIssuer whenNotPaused {
+        Credential storage credential = credentials[id];
+
+        if (credential.issuer == address(0)) {
+            revert CredentialNotFound(id);
+        }
+
+        if (credential.issuer != msg.sender) {
+            revert NotCredentialIssuer(id, msg.sender);
+        }
+
+        require(
+            credential.status == Status.Active ||
+                credential.status == Status.Reinstated,
+            "Credential status does not allow renewal"
+        );
+
+        uint256 previousExpiry = credential.expiresAt;
+
+        require(newExpiry > block.timestamp, "Invalid expiry date");
+        require(newExpiry > previousExpiry, "New expiry must extend validity");
+
+        credential.expiresAt = newExpiry;
+        emit CredentialRenewed(id, previousExpiry, newExpiry);
+    }
+
+    
     function grantRole(
         bytes32 role,
         address account
