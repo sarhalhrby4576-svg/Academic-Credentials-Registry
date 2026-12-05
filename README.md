@@ -24,6 +24,7 @@ Academic Credentials Registry is a blockchain-based system designed to issue, ve
 | 5 | Hawra Adel Alnakhli | 4453837 |
 | 6 | Fatimah Osama Alharbi | 4453935 |
 | 7 | Yara Obaidallah Alharbi | 4450562 |
+| 8 | Mawadah Fahad Al-Juhani | 4456223 |
 
 ## Technologies and Tools
 
