@@ -66,4 +66,29 @@ describe("Access Control - Student 2", function () {
         const ISSUER_ROLE = await registry.ISSUER_ROLE();
         expect(await registry.hasRole(ISSUER_ROLE, issuer.address)).to.equal(false);
     });
+
+        it("Should block grantRole for the issuer role", async function () {
+        const ISSUER_ROLE = await registry.ISSUER_ROLE();
+
+        await expect(
+            registry.connect(admin).grantRole(ISSUER_ROLE, issuer.address)
+        ).to.be.revertedWithCustomError(registry, "UseIssuerFunctions");
+    });
+
+    it("Should block revokeRole for the issuer role", async function () {
+        const ISSUER_ROLE = await registry.ISSUER_ROLE();
+        await registry.connect(admin).addIssuer(issuer.address);
+
+        await expect(
+            registry.connect(admin).revokeRole(ISSUER_ROLE, issuer.address)
+        ).to.be.revertedWithCustomError(registry, "UseIssuerFunctions");
+    });
+
+    it("Should clear suspension when an issuer is removed", async function () {
+        await registry.connect(admin).addIssuer(issuer.address);
+        await registry.connect(admin).setIssuerSuspended(issuer.address, true);
+        await registry.connect(admin).removeIssuer(issuer.address);
+
+        expect(await registry.suspendedIssuers(issuer.address)).to.equal(false);
+    });
 });
