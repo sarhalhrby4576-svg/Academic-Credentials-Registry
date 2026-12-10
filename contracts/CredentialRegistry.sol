@@ -325,6 +325,96 @@ contract CredentialRegistry is AccessControl, Pausable {
         credential.expiresAt = newExpiry;
         emit CredentialRenewed(id, previousExpiry, newExpiry);
     }
+    // ---------------------------------------------------------------
+    // Dispute management (Student 8)
+    // ---------------------------------------------------------------
+
+    enum DisputeStatus {
+        None,
+        Open,
+        Resolved,
+        Rejected
+    }
+
+    struct Dispute {
+        bytes32 reasonHash;   // hash/CID of the objection, details stay off-chain
+        bytes32 responseHash; // hash/CID of the issuer's answer
+        uint40 openedAt;
+        uint40 closedAt;
+        DisputeStatus status; // the last three fields share one storage slot
+    }
+
+    // credential ID => objector address => dispute
+    mapping(uint256 => mapping(address => Dispute)) private disputes;
+
+    error ZeroHash();
+    error DisputeAlreadyExists(uint256 id, address raiser);
+    error DisputeNotFound(uint256 id, address raiser);
+    error InvalidDisputeState(uint256 id, address raiser, DisputeStatus current);
+
+    event DisputeOpened(
+        uint256 indexed id,
+        address indexed raiser,
+        bytes32 reasonHash
+    );
+    event DisputeResolved(
+        uint256 indexed id,
+        address indexed raiser,
+        address indexed by,
+        bool accepted,
+        bytes32 responseHash
+    );
+
+    /// @notice Flags a credential as disputed. Does not change its validity.
+    function openDispute(
+        uint256 id,
+        bytes32 reasonHash
+    ) external whenNotPaused {
+        if (credentials[id].issuer == address(0)) revert CredentialNotFound(id);
+        if (reasonHash == bytes32(0)) revert ZeroHash();
+
+        Dispute storage d = disputes[id][msg.sender];
+        if (d.status != DisputeStatus.None)
+            revert DisputeAlreadyExists(id, msg.sender);
+
+        d.reasonHash = reasonHash;
+        d.openedAt = uint40(block.timestamp);
+        d.status = DisputeStatus.Open;
+
+        emit DisputeOpened(id, msg.sender, reasonHash);
+    }
+
+    /// @notice Only the issuing college answers a dispute on its credential.
+    function resolveDispute(
+        uint256 id,
+        address raiser,
+        bool accepted,
+        bytes32 responseHash
+    ) external onlyActiveIssuer onlyIssuerOf(id) whenNotPaused {
+        if (responseHash == bytes32(0)) revert ZeroHash();
+
+        Dispute storage d = disputes[id][raiser];
+        if (d.status != DisputeStatus.Open)
+            revert InvalidDisputeState(id, raiser, d.status);
+
+        d.status = accepted ? DisputeStatus.Resolved : DisputeStatus.Rejected;
+        d.responseHash = responseHash;
+        d.closedAt = uint40(block.timestamp);
+
+        emit DisputeResolved(id, raiser, msg.sender, accepted, responseHash);
+    }
+
+    function getDispute(
+        uint256 id,
+        address raiser
+    ) external view returns (Dispute memory) {
+        Dispute memory d = disputes[id][raiser];
+        if (d.status == DisputeStatus.None) revert DisputeNotFound(id, raiser);
+        return d;
+    }
+
+
+
 
     function grantRole(
         bytes32 role,
