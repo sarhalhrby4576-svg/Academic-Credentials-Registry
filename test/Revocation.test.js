@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("Revocation & Status - Student 4", function () {
+describe("Revocation & Status", function () {
     let registry;
     let admin;
     let issuer;

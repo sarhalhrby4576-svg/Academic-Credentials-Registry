@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { loadFixture, time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("Batch Issuance - Student 7", function () {
+describe("Batch Issuance", function () {
   async function batchFixture() {
     const [admin, issuer] = await ethers.getSigners();
     const Registry = await ethers.getContractFactory("CredentialRegistry");

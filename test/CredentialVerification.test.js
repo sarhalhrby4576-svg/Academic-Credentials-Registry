@@ -3,7 +3,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("Credential Verification - Student 3", function () {
+describe("Credential Verification", function () {
     let registry;
     let admin, issuer, outsider;
     let dataHash;

@@ -4,7 +4,7 @@ const { loadFixture, time } = require("@nomicfoundation/hardhat-network-helpers"
 
 // Audit tests for Student 7 (batchIssue). They close the gaps found by mutation testing
 // and add a batch-vs-single equivalence check and a seeded random (fuzz) invariant test.
-describe("Batch Issuance Audit - Student 7", function () {
+describe("Batch Issuance Audit", function () {
   async function fixture() {
     const [admin, issuer] = await ethers.getSigners();
     const Registry = await ethers.getContractFactory("CredentialRegistry");

@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { loadFixture, time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("Expiration & Renewal - Student 5", function () {
+describe("Expiration & Renewal", function () {
     async function issueCredentialFixture() {
         const [admin, issuer] = await ethers.getSigners();
         const Registry = await ethers.getContractFactory(

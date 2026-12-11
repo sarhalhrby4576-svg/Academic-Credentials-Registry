@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("Dispute Management - Student 8", function () {
+describe("Dispute Management", function () {
     let registry;
     let admin, issuer, otherIssuer, graduate, outsider;
     let dataHash, reasonHash, responseHash;

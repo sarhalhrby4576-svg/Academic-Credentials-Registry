@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("Access Control - Student 2", function () {
+describe("Access Control", function () {
     let registry;
     let admin, issuer, outsider;
     let dataHash;

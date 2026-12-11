@@ -3,7 +3,7 @@ const { ethers } = require("hardhat");
 const { loadFixture, time } = require("@nomicfoundation/hardhat-network-helpers");
 
 // Student 7 - extra tests written to close the gaps found by `npx hardhat coverage`.
-describe("Coverage Gaps - Student 7", function () {
+describe("Coverage Gaps", function () {
   async function fixture() {
     const [admin, issuer, other, outsider] = await ethers.getSigners();
     const Registry = await ethers.getContractFactory("CredentialRegistry");

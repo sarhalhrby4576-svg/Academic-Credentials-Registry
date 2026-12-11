@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
-describe("Credential Issuance - Student 1", function () {
+describe("Credential Issuance", function () {
     let registry;
     let admin;
     let issuer;
