@@ -404,14 +404,14 @@ contract CredentialRegistry is AccessControl, Pausable {
         emit DisputeResolved(id, raiser, msg.sender, accepted, responseHash);
     }
 
-    function getDispute(
-        uint256 id,
-        address raiser
-    ) external view returns (Dispute memory) {
-        Dispute memory d = disputes[id][raiser];
-        if (d.status == DisputeStatus.None) revert DisputeNotFound(id, raiser);
-        return d;
-    }
+ function getDispute(
+    uint256 id,
+    address raiser
+) external view returns (Dispute memory) {
+    Dispute storage d = disputes[id][raiser];
+    if (d.status == DisputeStatus.None) revert DisputeNotFound(id, raiser);
+    return d;
+}
 
 
 
