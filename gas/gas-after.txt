@@ -1,0 +1,132 @@
+﻿
+  Access Control
+    √ Should reject addIssuer from a non-admin
+    √ Should reject issuing from a non-issuer
+    √ Should reject issuing from a suspended issuer
+    √ Should let the admin add an issuer
+    √ Should let the admin remove an issuer
+    √ Should block grantRole for the issuer role
+    √ Should block revokeRole for the issuer role
+    √ Should clear suspension when an issuer is removed
+
+  Administrative Security
+    √ Should allow only the admin to pause and unpause the contract
+    √ Should transfer admin role only after the proposed admin accepts
+    √ Should prevent direct admin role changes and reject invalid admin transfers
+
+  Batch Issuance
+    √ Should issue every credential in a valid batch and emit the events
+    √ Should reject an empty, oversized or mismatched batch
+    √ Should reject duplicates in the batch or on-chain and revert the whole batch
+
+  Batch Issuance Audit
+    √ Should accept a batch of exactly MAX_BATCH_SIZE credentials
+    √ Should store each item's own expiry and the block timestamp as issuedAt
+    √ Should reject an item whose expiry equals the block timestamp
+    √ Should reject an invalid item in the middle of a batch and store nothing
+    √ Should produce the same state and events as N single issuances
+    √ Fuzz: random batches keep IDs unique and failed batches change nothing
+
+  Coverage Gaps
+    Constructor and issuer management
+      √ Should reject deployment with a zero admin address
+      √ Should reject adding a zero address or an existing issuer
+      √ Should reject removing or suspending an account that is not an issuer
+      √ Should reject admin-only functions from a non-admin
+    Issuance input validation and pause
+      √ Should reject a zero ID, empty CID and past expiry
+      √ Should block single and batch issuance while paused
+      √ Should reject batch issuance from a non-issuer or a suspended issuer
+      √ Should reject a batch whose CID or expiry array has a different length
+    Status changes by inactive issuers
+      √ Should block revoke and reinstate when the issuer is suspended
+    Renewal edge cases
+      √ Should reject renewing a nonexistent credential or another issuer's credential
+      √ Should reject renewing a revoked credential and allow renewing a reinstated one
+      √ Should reject a new expiry in the past and block renewal while paused or for non-issuers
+    Role overrides for roles other than issuer/admin
+      √ Should let the admin grant, revoke and the holder renounce a custom role
+      √ Should reject grantRole and revokeRole from a non-admin
+
+  Expiration & Renewal
+    √ Should reject verification at the exact expiration time
+    √ Should extend credential validity and emit CredentialRenewed
+    √ Should reject renewal when the new expiry equals the current expiry
+
+  Credential Issuance
+    √ Should issue a credential successfully
+    √ Should reject duplicate credential IDs
+    √ Should reject a zero data hash
+
+  Credential Verification
+    √ Should verify a valid credential
+    √ Should reject an incorrect data hash
+    √ Should return false when verifying a nonexistent credential
+    √ Should reject an expired credential
+    √ Should retrieve an existing credential
+    √ Should reject retrieval of a nonexistent credential
+    √ Should return false when revoked and true when reinstated
+
+  Dispute Management
+    √ Should open a dispute, store it as Open and emit DisputeOpened
+    √ Should reject invalid dispute requests
+    √ Should let only the issuing college resolve or reject a dispute once
+
+  Revocation & Status
+    √ Should revoke an active credential and emit CredentialRevoked
+    √ Should reject revocation by a different issuer
+    √ Should reject revoking an already revoked credential
+    √ Should reinstate a revoked credential and emit CredentialReinstated
+    √ Should reject reinstatement by a different issuer
+    √ Should reject reinstating an active credential
+    √ Should allow revoking a credential again after reinstatement
+    √ Should reject revoking a nonexistent credential
+
+·----------------------------------------------|---------------------------|-------------|-----------------------------·
+|             [90mSolc version: 0.8.24[39m             ·  [90mOptimizer enabled: true[39m  ·  [90mRuns: 200[39m  ·  [90mBlock limit: 30000000 gas[39m  │
+···············································|···························|·············|······························
+|  [32m[1mMethods[22m[39m                                                                                                             │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [1mContract[22m            ·  [1mMethod[22m               ·  [32mMin[39m        ·  [32mMax[39m        ·  [32mAvg[39m        ·  [1m# calls[22m      ·  [1musd (avg)[22m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  acceptAdmin          ·          -  ·          -  ·      55723  ·            [90m2[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  addIssuer            ·      [36m50732[39m  ·      [31m50744[39m  ·      50741  ·           [90m44[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  batchIssue           ·     [36m103328[39m  ·    [31m3611282[39m  ·     525739  ·           [90m20[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  grantRole            ·          -  ·          -  ·      52211  ·            [90m2[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  issueCredential      ·      [36m99363[39m  ·      [31m99555[39m  ·      99506  ·           [90m36[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  openDispute          ·          -  ·          -  ·      72851  ·            [90m5[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  pause                ·          -  ·          -  ·      47045  ·            [90m5[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  proposeAdmin         ·          -  ·          -  ·      50183  ·            [90m2[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  reinstateCredential  ·          -  ·          -  ·      33105  ·            [90m5[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  removeIssuer         ·      [36m30932[39m  ·      [31m31064[39m  ·      31020  ·            [90m3[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  renewCredential      ·      [36m36029[39m  ·      [31m36198[39m  ·      36114  ·            [90m4[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  renounceRole         ·          -  ·          -  ·      25051  ·            [90m1[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  resolveDispute       ·      [36m61993[39m  ·      [31m61995[39m  ·      61994  ·            [90m3[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  revokeCredential     ·      [36m34698[39m  ·      [31m34890[39m  ·      34854  ·            [90m9[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  revokeRole           ·          -  ·          -  ·      30225  ·            [90m1[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  setIssuerSuspended   ·          -  ·          -  ·      50412  ·            [90m4[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [90mCredentialRegistry[39m  ·  unpause              ·          -  ·          -  ·      25124  ·            [90m2[39m  ·          [32m[90m-[32m[39m  │
+·······················|·······················|·············|·············|·············|···············|··············
+|  [32m[1mDeployments[22m[39m                                 ·                                         ·  [1m% of limit[22m   ·             │
+···············································|·············|·············|·············|···············|··············
+|  CredentialRegistry                          ·          -  ·          -  ·    2227429  ·        [90m7.4 %[39m  ·          [32m[90m-[32m[39m  │
+·----------------------------------------------|-------------|-------------|-------------|---------------|-------------·
+
+  58 passing (7s)
+
