@@ -9,8 +9,8 @@ contract CredentialRegistry is AccessControl, Pausable {
         bytes32 dataHash;
         string ipfsCID;
         address issuer;
-        uint256 issuedAt;
-        uint256 expiresAt;
+       uint40 issuedAt;
+       uint40 expiresAt;
         Status status;
     }
 
@@ -137,8 +137,8 @@ contract CredentialRegistry is AccessControl, Pausable {
     function issueCredential(
         uint256 id,
         bytes32 dataHash,
-        string memory ipfsCID,
-        uint256 expiresAt
+        string calldata ipfsCID,
+        uint40 expiresAt
     ) external onlyActiveIssuer whenNotPaused {
         _issue(id, dataHash, ipfsCID, expiresAt);
     }
@@ -163,7 +163,7 @@ contract CredentialRegistry is AccessControl, Pausable {
         uint256[] calldata ids,
         bytes32[] calldata dataHashes,
         string[] calldata ipfsCIDs,
-        uint256[] calldata expiries
+        uint40[] calldata expiries
     ) external onlyActiveIssuer whenNotPaused {
         uint256 count = ids.length;
 
@@ -191,8 +191,8 @@ contract CredentialRegistry is AccessControl, Pausable {
     function _issue(
         uint256 id,
         bytes32 dataHash,
-        string memory ipfsCID,
-        uint256 expiresAt
+        string calldata ipfsCID,
+        uint40 expiresAt
     ) internal {
         require(id != 0, "Invalid credential ID");
         require(dataHash != bytes32(0), "Invalid hash");
@@ -207,7 +207,7 @@ contract CredentialRegistry is AccessControl, Pausable {
             dataHash: dataHash,
             ipfsCID: ipfsCID,
             issuer: msg.sender,
-            issuedAt: block.timestamp,
+            issuedAt: uint40(block.timestamp),
             expiresAt: expiresAt,
             status: Status.Active
         });
@@ -299,7 +299,7 @@ contract CredentialRegistry is AccessControl, Pausable {
 
     function renewCredential(
         uint256 id,
-        uint256 newExpiry
+        uint40 newExpiry
     ) external onlyActiveIssuer whenNotPaused {
         Credential storage credential = credentials[id];
 
@@ -317,7 +317,7 @@ contract CredentialRegistry is AccessControl, Pausable {
             "Credential status does not allow renewal"
         );
 
-        uint256 previousExpiry = credential.expiresAt;
+        uint40 previousExpiry = credential.expiresAt;
 
         require(newExpiry > block.timestamp, "Invalid expiry date");
         require(newExpiry > previousExpiry, "New expiry must extend validity");
