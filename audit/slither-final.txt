@@ -6,14 +6,14 @@ Problem executing hardhat: ◇ injected env (0) from .env
 'npx hardhat compile --force' running (wd: <PROJECT_ROOT>)
 INFO:Detectors:
 Detector: timestamp
-CredentialRegistry._issue(uint256,bytes32,string,uint256) (contracts/CredentialRegistry.sol#191-216) uses timestamp for comparisons
+CredentialRegistry._issue(uint256,bytes32,string,uint40) (contracts/CredentialRegistry.sol#191-216) uses timestamp for comparisons
 	Dangerous comparisons:
 	- require(bool,string)(expiresAt > block.timestamp,Invalid expiry date) (contracts/CredentialRegistry.sol#200)
 	- require(bool,string)(credentials[id].issuer == address(0),Credential already exists) (contracts/CredentialRegistry.sol#201-204)
 CredentialRegistry.verifyCredential(uint256,bytes32) (contracts/CredentialRegistry.sol#220-246) uses timestamp for comparisons
 	Dangerous comparisons:
 	- block.timestamp >= credential.expiresAt (contracts/CredentialRegistry.sol#241)
-CredentialRegistry.renewCredential(uint256,uint256) (contracts/CredentialRegistry.sol#300-327) uses timestamp for comparisons
+CredentialRegistry.renewCredential(uint256,uint40) (contracts/CredentialRegistry.sol#300-327) uses timestamp for comparisons
 	Dangerous comparisons:
 	- require(bool,string)(credential.status == Status.Active || credential.status == Status.Reinstated,Credential status does not allow renewal) (contracts/CredentialRegistry.sol#314-318)
 	- require(bool,string)(newExpiry > block.timestamp,Invalid expiry date) (contracts/CredentialRegistry.sol#322)
