@@ -8,6 +8,8 @@
 - Department: Cybersecurity
 - Course: CYB433 – Blockchain Technologies
 - Instructor: Dr. Faisal Albalwy
+- Group: G8
+- Section: F1
 
 ## Project Overview
 
@@ -66,8 +68,9 @@ npm run coverage
 ## Deployment Information
 
 - Network: Ethereum Sepolia Testnet
-- Contract Address: TBD
-- Etherscan Link: TBD
+- Chain ID: 11155111
+- Contract Address: 0x78ba062334A24969De72E70CB4817591205ea55B
+- Etherscan Link: https://sepolia.etherscan.io/address/0x78ba062334A24969De72E70CB4817591205ea55B#code
 
 ## Security
 Private keys and API keys must be stored in the local `.env` file and must never be committed or uploaded to GitHub. The `.env.example` file contains only empty environment variables.
